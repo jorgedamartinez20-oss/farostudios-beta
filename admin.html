@@ -89,6 +89,28 @@ button,input,select,textarea{font:inherit;color:inherit}
 .cd.sel{background:var(--oro);color:var(--pizarra);border-color:var(--oro)}
 .cd .c{position:absolute;right:5px;top:3px;font-size:.72rem;opacity:.9}
 .cd.today{outline:2px dashed var(--oro);outline-offset:2px}
+/* mapa de color por horas libres (8 am a 8 pm) */
+.cd.hm{--hc:var(--verde);aspect-ratio:1/1.08;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 3px 7px;gap:2px;border-color:var(--hc);background:color-mix(in srgb,var(--hc) 24%,transparent);box-shadow:0 3px 0 -1px color-mix(in srgb,var(--hc) 50%,transparent);transition:transform .15s}
+.cd.hm:hover,.cd.hm:focus-visible{transform:translateY(-2px)}
+.cd.hm .n{font-size:1.05rem;line-height:1}
+.cd.hm .f{font-size:.7rem;letter-spacing:0;font-weight:400;line-height:1.1;color:var(--muted);text-align:center}
+.cd.hm .hst{display:flex;gap:1px;width:86%;height:4px;flex:none}.cd.hm .hst i{flex:1;border-radius:1px;background:var(--verde);display:block}.cd.hm .hst i.u{background:var(--rojo);opacity:.85}
+.cd.hm.res{background:color-mix(in srgb,var(--rojo) 40%,transparent);border-color:var(--rojo)}.cd.hm.res .f{color:var(--text);font-weight:700;font-size:.64rem}.cd.hm.res .hst{display:none}
+.cd.hm.past{opacity:.5}
+.cd.hm.sel{background:color-mix(in srgb,var(--hc) 24%,transparent);color:inherit;outline:2px solid var(--oro);outline-offset:2px}
+.cd.hm.res.sel{background:color-mix(in srgb,var(--rojo) 40%,transparent)}
+.hmramp{display:inline-block;width:150px;height:11px;border-radius:6px;vertical-align:-1px;margin:0 6px;background:linear-gradient(90deg,var(--verde),var(--amar),var(--rojo))}
+.best{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px;font-size:.9rem;color:var(--muted)}
+.best button{border:1px solid var(--verde);background:color-mix(in srgb,var(--verde) 16%,transparent);border-radius:99px;padding:5px 12px;cursor:pointer;font-size:.9rem}
+.best button:hover{background:color-mix(in srgb,var(--verde) 32%,transparent)}
+.hmpop{position:fixed;z-index:60;width:min(310px,calc(100vw - 24px));background:var(--nav);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow),0 18px 40px -12px rgba(0,0,0,.5);text-align:center}
+.hmpop h3{font-size:1.7rem;padding:0 20px}
+.hmpop .big{font:400 1.45rem/1.2 var(--display);letter-spacing:.04em;margin-top:6px;color:var(--oro-t)}.hmpop .big.red{color:var(--red-t)}
+.hmpop .tl{display:flex;height:12px;gap:2px;margin:12px 0 4px}.hmpop .tl i{flex:1;border-radius:3px;background:var(--verde)}.hmpop .tl i.u{background:var(--rojo);opacity:.8}
+.hmpop .tk{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-bottom:10px}
+.hmpop .rg{display:grid;gap:6px}.hmpop .rg span{border:1px solid var(--verde);background:color-mix(in srgb,var(--verde) 20%,transparent);border-radius:9px;padding:6px 10px;font-size:.95rem}
+.hmpop .x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:1.4rem;line-height:1;cursor:pointer;color:var(--muted)}
+.hmpop small{display:block;margin-top:10px;color:var(--muted);line-height:1.4}
 .leg{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:.9rem;color:var(--muted)}
 .leg i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:7px;vertical-align:-2px;border:1.5px solid}
 .grid2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:22px;align-items:start}
@@ -730,10 +752,11 @@ summary{transition:color .18s}
     <div id="t-cal" hidden>
       <div class="grid2">
         <div class="card">
+          <div class="best" id="best"></div>
           <div class="cal-h"><button type="button" id="pm" aria-label="Mes anterior">&#8249;</button><b id="mt"></b><button type="button" id="nm" aria-label="Mes siguiente">&#8250;</button></div>
           <div class="cw"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
           <div class="cg" id="cg"></div>
-          <div class="leg"><span><i style="border-color:var(--amar);background:rgba(226,190,70,.35)"></i>1 actividad</span><span><i style="border-color:var(--rojo);background:rgba(217,90,106,.4)"></i>2 o más</span><span>El número es la cantidad de actividades.</span></div>
+          <div class="leg"><span>Más libre<i class="hmramp" style="border:0"></i>Reservado</span><span>Cada día muestra las horas libres entre 8 am y 8 pm. Toca un día para ver sus horas.</span></div>
         </div>
         <div class="card" id="day">
           <h2 id="dt">Elige un día</h2>
@@ -1105,14 +1128,62 @@ function dayItems(iso){
     blq:D.bloq.filter(b=>iso>=b.fecha&&iso<=(b.fecha_fin||b.fecha)),
     sem:D.sem.filter(w=>w.activo&&w.dia_semana===dow)};
 }
+/* ---- mapa de color: horas libres de 8 am a 8 pm ---- */
+const HM={A:480,B:1200,MIN:60};
+const hmMin=t=>{const [h,m]=String(t).split(':').map(Number);return h*60+(m||0)};
+function hmDia(iso){
+  const it=dayItems(iso),mg=(+D.cfg.margen_horas||3)*60,iv=[];
+  it.res.forEach(r=>{const i=hmMin(r.hora),f=i+(+r.duracion_h||0)*60;iv.push([i-mg,f+mg])});
+  it.blq.forEach(b=>iv.push([hmMin(b.hora_ini),hmMin(b.hora_fin)]));
+  it.sem.forEach(w=>iv.push([hmMin(w.hora_ini),hmMin(w.hora_fin)]));
+  const u=iv.map(x=>[Math.max(x[0],HM.A),Math.min(x[1],HM.B)]).filter(x=>x[1]>x[0]).sort((p,q)=>p[0]-q[0]);
+  let free=[],cur=HM.A;u.forEach(x=>{if(x[0]>cur)free.push([cur,x[0]]);cur=Math.max(cur,x[1])});if(cur<HM.B)free.push([cur,HM.B]);
+  free=free.filter(x=>x[1]-x[0]>=HM.MIN);const fm=free.reduce((t,x)=>t+x[1]-x[0],0);
+  return {free,fm,res:fm===0}}
+const hmH12=m=>{const h=Math.floor(m/60),mm=m%60;return ((h%12)||12)+(mm?':'+pad(mm):':00')+(h<12?' am':' pm')};
+const hmHrs=m=>{const h=m/60;return (h%1?h.toFixed(1):h)+' h'};
+function hmMix(a,b,t){const p=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),x=p(a),y=p(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'}
+const hmColor=u=>u<.5?hmMix('#5E9E6B','#E2BE46',u/.5):hmMix('#E2BE46','#D95A6A',(u-.5)/.5);
+function hmStrip(c,cls){return el('span',{class:cls},...Array.from({length:12},(_,k)=>{const h=8+k,ok=c.free.some(r=>r[0]<=h*60&&r[1]>=h*60+60);return el('i',{class:ok?'':'u'})}))}
+let hmPop=null,hmPin=false,hmDay='';
+function hmClose(){if(hmPop){hmPop.remove();hmPop=null}hmPin=false;hmDay=''}
+function hmOpen(iso,hover){
+  const btn=$('#cg').querySelector('[data-d="'+iso+'"]');if(!btn)return;
+  hmClose();hmDay=iso;hmPin=!hover;const c=hmDia(iso);
+  const p=hmPop=el('div',{class:'hmpop',role:'dialog','aria-live':'polite'},
+    el('button',{class:'x',type:'button','aria-label':'Cerrar',onclick:e=>{e.stopPropagation();hmClose()}},'×'),
+    el('h3',{},fdate(iso).replace(/ de \d{4}$/,'')));
+  if(c.res)p.append(el('div',{class:'big red'},'Día reservado'),el('small',{},'No quedan horas libres entre 8 am y 8 pm.'));
+  else{p.append(el('div',{class:'big'},hmHrs(c.fm)+' libres de 12 h'),hmStrip(c,'tl'),
+    el('div',{class:'tk'},el('span',{},'8 am'),el('span',{},'12 pm'),el('span',{},'4 pm'),el('span',{},'8 pm')),
+    el('div',{class:'rg'},...c.free.map(r=>el('span',{},hmH12(r[0])+' – '+hmH12(r[1])))))}
+  if(iso<isoPlus(today(),7))p.append(el('small',{},'Falta menos de 7 días: la web no deja reservar; se acuerda por WhatsApp.'));
+  document.body.append(p);
+  const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,vw=innerWidth,vh=innerHeight;
+  if(vw<600){p.style.left='12px';p.style.top=Math.max(12,vh-ph-12)+'px'}
+  else{p.style.left=Math.min(Math.max(12,r.left+r.width/2-pw/2),vw-pw-12)+'px';let t=r.bottom+10;if(t+ph>vh-12)t=Math.max(12,r.top-ph-10);p.style.top=t+'px'}
+}
+const isoPlus=(iso,n)=>{const d=new Date(iso+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10)};
+document.addEventListener('click',e=>{if(hmPop&&!hmPop.contains(e.target))hmClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hmClose()});
+addEventListener('scroll',()=>{if(hmPin)hmClose()},{passive:true});
 function renderCal(){
+  hmClose();
   $('#mt').textContent=MESES[cm]+' '+cy;const g=$('#cg');g.textContent='';
-  const off=(new Date(Date.UTC(cy,cm,1)).getUTCDay()+6)%7,n=new Date(Date.UTC(cy,cm+1,0)).getUTCDate(),t=today();
+  const off=(new Date(Date.UTC(cy,cm,1)).getUTCDay()+6)%7,n=new Date(Date.UTC(cy,cm+1,0)).getUTCDate(),t=today(),best=[];
   for(let i=0;i<off;i++)g.append(el('span'));
   for(let d=1;d<=n;d++){
-    const iso=isoD(cy,cm,d),it=dayItems(iso),c=it.res.length+it.blq.length+it.sem.length,w=new Date(iso+'T00:00:00Z').getUTCDay();
-    g.append(el('button',{type:'button',class:'cd'+(c===1?' y':c>=2?' r':'')+(w===0||w===6?' we':'')+(iso===selDay?' sel':'')+(iso===t?' today':''),'aria-label':fdate(iso)+', '+c+' actividades',onclick:()=>{selDay=iso;render()}},String(d),c?el('span',{class:'c'},String(c)):null));
+    const iso=isoD(cy,cm,d),c=hmDia(iso),used=1-c.fm/(HM.B-HM.A);
+    if(iso>=t&&!c.res)best.push([iso,c.fm]);
+    const b=el('button',{type:'button','data-d':iso,class:'cd hm'+(c.res?' res':'')+(iso<t?' past':'')+(iso===selDay?' sel':'')+(iso===t?' today':''),'aria-label':fdate(iso)+', '+(c.res?'día reservado':hmHrs(c.fm)+' libres'),
+      onclick:e=>{e.stopPropagation();selDay=iso;render();hmOpen(iso)},
+      onmouseenter:()=>{if(matchMedia('(hover:hover)').matches&&!hmPin)hmOpen(iso,true)},
+      onmouseleave:()=>{if(!hmPin)hmClose()}},
+      el('span',{class:'n'},String(d)),el('span',{class:'f'},c.res?'Reservado':hmHrs(c.fm)),hmStrip(c,'hst'));
+    b.style.setProperty('--hc',hmColor(c.res?1:used));g.append(b);
   }
+  const bx=$('#best');bx.textContent='';
+  if(best.length){bx.append('Más espacio:');best.sort((p,q)=>q[1]-p[1]||(p[0]<q[0]?-1:1)).slice(0,5).forEach(x=>bx.append(el('button',{type:'button',onclick:e=>{e.stopPropagation();selDay=x[0];render();hmOpen(x[0])}},new Date(x[0]+'T00:00:00Z').getUTCDate()+' de '+MESES[cm].slice(0,3)+' · '+hmHrs(x[1]))))}
 }
 function renderDay(){
   const f=$('#dform'),l=$('#dlist');l.textContent='';
