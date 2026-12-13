@@ -813,6 +813,7 @@ html[data-page="academy"] .split{background:var(--marfil)}
 @keyframes phf{0%,100%{transform:translateY(0) rotate(-.6deg)}50%{transform:translateY(-9px) rotate(.6deg)}}
 .ph-in{position:relative;width:100%;height:100%;border-radius:4px;overflow:hidden;background:#2c2c30 center/cover no-repeat;display:grid;place-items:center;text-align:center;color:var(--muted)}
 .ph-in .ico{width:34px;height:34px;color:var(--oro);margin:0 auto 10px}
+.ph-anon:not(.has){background:#6E6E73!important}.ph-anon .anon{position:absolute;inset:0;width:100%;height:100%;display:block;fill:#B1B1B6}.ph-anon.has .anon{display:none}
 .ph-in small{display:block;font-size:.78rem;padding:0 12px}
 .ph-in .cap2{position:absolute;left:0;right:0;bottom:0;padding:34px 14px 14px;background:linear-gradient(transparent,rgba(0,0,0,.75));color:var(--marfil);text-align:left}
 .ph-in .cap2 b{display:block;font:400 1.4rem/1 var(--display);letter-spacing:.05em}
@@ -3857,7 +3858,7 @@ function fotoPos(n,p,url){
 }
 /* testimonios (reutilizable) */
 function mountTesti(host,items,label){
-  const photo=(it,i)=>`<div class="ph-in" data-img="${it.k}"><svg class="ico"><use href="#i-cam"/></svg><small>Foto de ${label}</small></div>`;
+  const photo=(it,i)=>`<div class="ph-in ph-anon" data-img="${it.k}" role="img" aria-label="Foto de perfil anónima"><svg class="anon" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="37" r="17"/><path d="M13 102c0-23 16-37 37-37s37 14 37 37z"/></svg></div>`;
   host.innerHTML=`<div class="tm"><div class="tm-ph"><div class="tm-ph-sw"></div></div><div class="tm-q">${items.map((it,i)=>`<div class="tm-slide${i?'':' on'}"><div class="tm-st" aria-label="${it.s||5} estrellas">${'★'.repeat(it.s||5)}${'☆'.repeat(5-(it.s||5))}</div><p>${it.q}</p><b>${it.n}</b><small>${it.r}</small></div>`).join('')}<div class="tm-dots">${items.map((_,i)=>`<button type="button" aria-label="Reseña ${i+1}" aria-current="${i===0}"></button>`).join('')}</div></div></div>`;
   const sl=$$('.tm-slide',host),dots=$$('.tm-dots button',host),sw=$('.tm-ph-sw',host);let i=0,timer;
   function show(n){
