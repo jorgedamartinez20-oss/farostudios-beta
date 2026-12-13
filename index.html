@@ -4324,13 +4324,30 @@ window.setBrowserColor=function(c){
 };
 if(_mqDark){const _f=()=>{try{window.setBrowserColor(window._bc||'#8B1A2A')}catch(e){}};_mqDark.addEventListener?_mqDark.addEventListener('change',_f):_mqDark.addListener(_f)}
 const _applyPage=applyPage;
+/* Historial: cada pestaña (Studios, Academy, Música, Inglés, Cotizar, Agendar) es una entrada, así "Regresar" del navegador vuelve a la pestaña anterior dentro de Faro y no sale del sitio */
+let popTarget=null;
+const urlFor=p=>{const u=new URL(location.href);if(p==='studios')u.searchParams.delete('p');else u.searchParams.set('p',p);return u.pathname+u.search+u.hash};
+try{history.scrollRestoration='manual'}catch(x){}
 applyPage=function(p){
   Band.stop();const b=$('#mx-play');if(b){b.querySelector('span').textContent='Escúchalo en acción';b.querySelector('use').setAttribute('href','#i-play')}
+  const prev=current;
   _applyPage(p);
-  try{const u=new URL(location.href);if(p==='studios')u.searchParams.delete('p');else u.searchParams.set('p',p);history.replaceState(null,'',u.pathname+u.search+u.hash)}catch(x){}
+  try{const url=urlFor(p);if(popTarget===p||p===prev)history.replaceState({faroP:p},'',url);else history.pushState({faroP:p},'',url);popTarget=null}catch(x){}
   try{window.setBrowserColor((PAGES[p].side||lastSide)==='academy'?'#F5F2EE':'#8B1A2A')}catch(e){}
 };
 try{window.setBrowserColor((PAGES[current]&&(PAGES[current].side||lastSide))==='academy'?'#F5F2EE':'#8B1A2A')}catch(e){}
+try{history.replaceState({faroP:current},'',urlFor(current))}catch(e){}
+window.addEventListener('popstate',e=>{
+  let p=e.state&&e.state.faroP;
+  if(!p){try{p=new URL(location.href).searchParams.get('p')||'studios'}catch(x){p='studios'}}
+  if(!PAGES[p]||p===current)return;
+  const go=()=>{popTarget=p;setTimeout(()=>{if(popTarget===p)popTarget=null},4000);goPage(p,null,null,true)};
+  const intentar=()=>{
+    if(busy){setTimeout(intentar,300);return}
+    if(leaveNeeded()){try{history.pushState({faroP:current},'',urlFor(current))}catch(x){}askLeave(go);return}
+    go()};
+  intentar();
+});
 
 </script>
 <script>
