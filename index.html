@@ -616,6 +616,22 @@ section[id]{scroll-margin-top:84px}
 .cd.amarillo{border-color:#E2BE46;background:rgba(226,190,70,.2)}
 .cd.rojo{border-color:#D95A6A;background:rgba(217,90,106,.25);text-decoration:line-through;cursor:not-allowed}
 .cd.off{border-color:transparent;opacity:.28;cursor:not-allowed}
+/* mapa de color por horas libres (8 am a 8 pm) */
+.cd.hm{--hc:#5E9E6B;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:1px;aspect-ratio:1/1.12;padding:5px 2px 6px;border-color:var(--hc);background:color-mix(in srgb,var(--hc) 24%,transparent)}
+.cd.hm .n{font:700 1rem/1 var(--body)}.cd.hm .f{font:400 .66rem/1.1 var(--body);opacity:.8}
+.cd.hm .hst{display:flex;gap:1px;width:84%;height:4px;flex:none}.cd.hm .hst i{flex:1;border-radius:1px;background:#5E9E6B;display:block}.cd.hm .hst i.u{background:#D95A6A;opacity:.85}
+.cd.hm.res{background:color-mix(in srgb,#D95A6A 40%,transparent);border-color:#D95A6A}.cd.hm.res .hst{display:none}
+.cd.rojo,.cd.nb{cursor:pointer}.cd.past{opacity:.45}
+.cal-leg .ramp{display:inline-block;width:130px;height:11px;border-radius:6px;vertical-align:-1px;margin:0 6px;background:linear-gradient(90deg,#5E9E6B,#E2BE46,#D95A6A)}
+.rvpop{position:fixed;z-index:70;width:min(300px,calc(100vw - 24px));background:#252528;color:#F5F2EE;border:1px solid rgba(184,160,106,.5);border-radius:16px;padding:16px;text-align:center;box-shadow:0 20px 44px -10px rgba(0,0,0,.6)}
+.rvpop h4{font:400 1.7rem/1 var(--display);letter-spacing:.04em;padding:0 20px;margin:0;color:#F5F2EE}
+.rvpop .big{font:400 1.4rem/1.2 var(--display);letter-spacing:.04em;margin-top:6px;color:#CBB583}.rvpop .big.red{color:#F0A0AA}
+.rvpop .tl{display:flex;height:12px;gap:2px;margin:12px 0 4px}.rvpop .tl i{flex:1;border-radius:3px;background:#5E9E6B}.rvpop .tl i.u{background:#D95A6A;opacity:.8}
+.rvpop .tk{display:flex;justify-content:space-between;font-size:.78rem;color:rgba(245,242,238,.7);margin-bottom:10px}
+.rvpop .rg{display:grid;gap:6px}.rvpop .rg span{border:1px solid #5E9E6B;background:rgba(94,158,107,.22);border-radius:9px;padding:6px 10px;font-size:.95rem}
+.rvpop .x{position:absolute;top:6px;right:8px;border:0;background:none;color:#F5F2EE;font-size:1.4rem;line-height:1;cursor:pointer}
+.rvpop small{display:block;margin-top:10px;color:rgba(245,242,238,.75);line-height:1.4}
+.rvpop a.btn{margin-top:10px;font-size:.95rem}
 .cd[aria-pressed="true"]{background:var(--oro);color:var(--pizarra);border-color:var(--oro)}
 @media (hover:hover){.cd:hover:not(:disabled){transform:translateY(-2px)}
 }
@@ -2762,7 +2778,7 @@ header.nav[data-side="academy"] .nav-links a.acc:hover{background:rgba(37,37,40,
             <div class="cal-h"><button type="button" id="rv-prev" aria-label="Mes anterior">&#8249;</button><b id="rv-cal-t"></b><button type="button" id="rv-next" aria-label="Mes siguiente">&#8250;</button></div>
             <div class="cal-w"><span>Lun</span><span>Mar</span><span>Mié</span><span>Jue</span><span>Vie</span><span>Sáb</span><span>Dom</span></div>
             <div class="cal-g" id="rv-cal" role="group" aria-label="Días"></div>
-            <div class="cal-leg"><span><i style="border-color:#5E9E6B;background:rgba(94,158,107,.35)"></i>Disponible</span><span><i style="border-color:#E2BE46;background:rgba(226,190,70,.35)"></i>Otras producciones ese día</span><span><i style="border-color:#D95A6A;background:rgba(217,90,106,.4)"></i>Reservado</span></div>
+            <div class="cal-leg"><span>Más libre<i class="ramp"></i>Lleno</span><span>Toca un día para ver sus horas libres.</span></div>
           </div>
           <div class="rv-hint" id="rv-day-note" hidden></div>
           <small>¿Lo necesitas en menos de 7 días? <a href="#" id="rv-urgent" target="_blank" rel="noopener" style="color:var(--hi)">Escríbenos por WhatsApp</a>.</small>
@@ -3217,6 +3233,22 @@ function rvCalGo(delta){
   else{const t=rvY*12+rvMo+delta;rvY=Math.floor(t/12);rvMo=t%12}
   rvCalRender();rvCalLoad();
 }
+let rvHoras={},rvHorasOK=null,rvPop=null,rvPopPin=false,rvPopTok=0;
+const RV_A=480,RV_B=1200;
+const rvH12=m=>{const h=Math.floor(m/60),mm=m%60;return ((h%12)||12)+(mm?':'+pad(mm):':00')+(h<12?' am':' pm')};
+const rvHrs=m=>{const h=m/60;return (h%1?h.toFixed(1):h)+' h'};
+function rvMix(a,b,t){const q=c=>[1,3,5].map(i=>parseInt(c.substr(i,2),16)),x=q(a),y=q(b);return 'rgb('+x.map((v,i)=>Math.round(v+(y[i]-v)*t)).join(',')+')'}
+const rvHeat=u=>u<.5?rvMix('#5E9E6B','#E2BE46',u/.5):rvMix('#E2BE46','#D95A6A',(u-.5)/.5);
+function rvStrip(h,cls){const i=document.createElement('span');i.className=cls;for(let k=8;k<20;k++){const e=document.createElement('i'),ok=h.free.some(r=>r[0]<=k*60&&r[1]>=k*60+60);if(!ok)e.className='u';i.appendChild(e)}return i}
+/* horas libres de un día: usa dias_horas si existe; si no, revisa hora por hora con "disponible" */
+async function rvHorasDia(iso){
+  if(rvHoras[iso])return rvHoras[iso];
+  const rs=await Promise.all(Array.from({length:12},(_,k)=>rvRpc('disponible',{p_codigo:rvCode,p_fecha:iso,p_hora:pad(8+k)+':00',p_duracion:1}).then(r=>r.ok?r.json():false).catch(()=>false)));
+  const free=[];let st=null;
+  rs.forEach((ok,k)=>{const m=(8+k)*60;if(ok===true){if(st===null)st=m}else if(st!==null){free.push([st,m]);st=null}});
+  if(st!==null)free.push([st,RV_B]);
+  return rvHoras[iso]={fm:free.reduce((t,r)=>t+r[1]-r[0],0),free};
+}
 async function rvCalLoad(){
   const tok=++rvCalTok,desde=isoD(rvY,rvMo,1),hasta=isoD(rvY,rvMo+1,0);
   try{
@@ -3224,24 +3256,73 @@ async function rvCalLoad(){
     if(!r.ok){const m=await rvMsg(r);if(m==='codigo')rvRelock();return}
     const j=await r.json();if(tok!==rvCalTok)return;
     j.forEach(x=>{rvStatus[x.dia]=x.estado});rvCalRender();
+    if(rvHorasOK!==false){
+      const h=await rvRpc('dias_horas',{p_codigo:rvCode,p_desde:desde,p_hasta:hasta});
+      if(h.ok){const hj=await h.json();rvHorasOK=true;hj.forEach(x=>{rvHoras[x.dia]={fm:x.libre_min,free:x.rangos}});if(tok===rvCalTok)rvCalRender()}
+      else{const m=await rvMsg(h);if(m==='codigo')rvRelock();else if(h.status===404||h.status===400)rvHorasOK=false}
+    }
   }catch(e){}
 }
+function rvPopClose(){if(rvPop){rvPop.remove();rvPop=null}rvPopPin=false;rvPopTok++}
+async function rvPopOpen(iso,hover){
+  rvPopClose();rvPopPin=!hover;const tok=rvPopTok,btn=$('#rv-cal').querySelector('[data-d="'+iso+'"]');if(!btn)return;
+  const mk=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  const p=rvPop=mk('div','rvpop');p.setAttribute('role','dialog');
+  const xb=mk('button','x','×');xb.type='button';xb.setAttribute('aria-label','Cerrar');xb.onclick=e=>{e.stopPropagation();rvPopClose()};
+  const dt=new Date(iso+'T00:00:00Z'),DN=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+  p.append(xb,mk('h4','',DN[dt.getUTCDay()]+' '+dt.getUTCDate()+' de '+MESES[dt.getUTCMonth()]));
+  const body=mk('div');p.append(body);document.body.append(p);
+  const place=()=>{const r=btn.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight,vw=innerWidth,vh=innerHeight;
+    if(vw<600){p.style.left='12px';p.style.top=Math.max(12,vh-ph-12)+'px'}
+    else{p.style.left=Math.min(Math.max(12,r.left+r.width/2-pw/2),vw-pw-12)+'px';let t=r.bottom+10;if(t+ph>vh-12)t=Math.max(12,r.top-ph-10);p.style.top=t+'px'}};
+  if(iso<rvToday()){body.append(mk('div','big','Fecha pasada'));place();return}
+  body.append(mk('div','big','Revisando horas…'));place();
+  let h;try{h=await rvHorasDia(iso)}catch(e){h=null}
+  if(tok!==rvPopTok)return;body.textContent='';
+  if(!h){body.append(mk('small','','No pudimos revisar las horas. Escríbenos por WhatsApp.'))}
+  else if(h.fm===0||rvStatus[iso]==='rojo'&&!h.free.length){body.append(mk('div','big red','Día reservado'),mk('small','','No quedan horas libres entre 8 am y 8 pm.'))}
+  else{
+    body.append(mk('div','big',rvHrs(h.fm)+' libres de 12 h'),rvStrip(h,'tl'));
+    const tk=mk('div','tk');['8 am','12 pm','4 pm','8 pm'].forEach(x=>tk.append(mk('span','',x)));body.append(tk);
+    const rg=mk('div','rg');h.free.forEach(r=>rg.append(mk('span','',rvH12(r[0])+' – '+rvH12(r[1]))));body.append(rg);
+  }
+  if(iso<rvMinDate()){
+    body.append(mk('small','','Falta menos de 7 días: la reserva en la web no está disponible para esta fecha. Escríbenos y lo acomodamos.'));
+    const a=mk('a','btn btn-ghost','Consultar por WhatsApp');a.target='_blank';a.rel='noopener';
+    a.href=WA+encodeURIComponent('Hola, me interesa un servicio el '+dt.getUTCDate()+' de '+MESES[dt.getUTCMonth()]+'. ¿Me confirman las horas disponibles?');body.append(a);
+  }
+  place();
+}
+document.addEventListener('click',e=>{if(rvPop&&!rvPop.contains(e.target))rvPopClose()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')rvPopClose()});
+addEventListener('scroll',()=>{if(rvPopPin)rvPopClose()},{passive:true});
 function rvCalRender(){
-  const mn=rvMinDate(),sel=$('#rv-fecha').value,g=$('#rv-cal');g.textContent='';
+  rvPopClose();
+  const mn=rvMinDate(),td=rvToday(),sel=$('#rv-fecha').value,g=$('#rv-cal');g.textContent='';
   $('#rv-cal-t').textContent=MESES[rvMo]+' '+rvY;
   const off=(new Date(Date.UTC(rvY,rvMo,1)).getUTCDay()+6)%7,n=new Date(Date.UTC(rvY,rvMo+1,0)).getUTCDate();
   for(let i=0;i<off;i++)g.appendChild(document.createElement('span'));
   for(let d=1;d<=n;d++){
-    const iso=isoD(rvY,rvMo,d),b=document.createElement('button');b.type='button';b.textContent=d;
-    let st=iso<mn?'off':(rvStatus[iso]||'verde');
-    if(st==='verde'){const w=new Date(iso+'T00:00:00Z').getUTCDay();if(w===0||w===6)st='amarillo'}
-    b.className='cd '+st;b.disabled=(st==='off'||st==='rojo');
+    const iso=isoD(rvY,rvMo,d),b=document.createElement('button');b.type='button';b.dataset.d=iso;
+    const hz=rvHoras[iso];let st=rvStatus[iso]||'verde';
+    if(hz&&hz.fm===0)st='rojo';
+    if(!hz&&st==='verde'){const w=new Date(iso+'T00:00:00Z').getUTCDay();if(w===0||w===6)st='amarillo'}
+    const book=iso>=mn&&st!=='rojo';
+    b.className='cd '+(hz?'hm'+(st==='rojo'?' res':''):st)+(iso<td?' past':'')+(book?'':' nb');
+    if(hz){
+      const nn=document.createElement('span');nn.className='n';nn.textContent=d;
+      const ff=document.createElement('span');ff.className='f';ff.textContent=hz.fm?rvHrs(hz.fm):'0 h';
+      b.append(nn,ff,rvStrip(hz,'hst'));b.style.setProperty('--hc',rvHeat(hz.fm===0?1:1-hz.fm/(RV_B-RV_A)));
+    }else b.textContent=d;
     b.setAttribute('aria-pressed',String(iso===sel));
-    b.setAttribute('aria-label',d+' de '+MESES[rvMo]+': '+({off:'no disponible',rojo:'reservado',amarillo:'otras producciones ese día',verde:'disponible'})[st]);
-    b.addEventListener('click',()=>rvPick(iso));g.appendChild(b);
+    b.setAttribute('aria-label',d+' de '+MESES[rvMo]+': '+(hz?(hz.fm?rvHrs(hz.fm)+' libres':'día reservado'):({rojo:'reservado',amarillo:'otras producciones ese día',verde:'disponible'})[st])+(iso<td?' (fecha pasada)':iso<mn?' (menos de 7 días)':''));
+    b.addEventListener('click',e=>{e.stopPropagation();if(book)rvPick(iso);else rvPopOpen(iso)});
+    b.addEventListener('mouseenter',()=>{if(matchMedia('(hover:hover)').matches&&!rvPopPin)rvPopOpen(iso,true)});
+    b.addEventListener('mouseleave',()=>{if(!rvPopPin)rvPopClose()});
+    g.appendChild(b);
   }
-  const t=rvY*12+rvMo,t0=+mn.slice(0,4)*12+ +mn.slice(5,7)-1;
-  $('#rv-prev').disabled=t<=t0;$('#rv-next').disabled=t>=t0+12;
+  const t=rvY*12+rvMo,t0=+td.slice(0,4)*12+ +td.slice(5,7)-1,tm=+mn.slice(0,4)*12+ +mn.slice(5,7)-1;
+  $('#rv-prev').disabled=t<=t0;$('#rv-next').disabled=t>=Math.max(t0,tm)+12;
 }
 function rvPick(iso){
   $('#rv-fecha').value=iso;rvH=null;rvM=null;rv.err.hidden=true;
@@ -3249,6 +3330,7 @@ function rvPick(iso){
   if(dow===0||dow===6)notes.push('Los fines de semana hay alta demanda de trabajo. Puedes agendar y te confirmamos; podría atenderte otra persona de nuestro equipo.');
   if(rvStatus[iso]==='amarillo'&&dow!==0&&dow!==6)notes.push('Ese día hay otras producciones en agenda. Elige tu hora y revisamos que no se empalme.');
   const nb=$('#rv-day-note');nb.hidden=!notes.length;nb.textContent=notes.join(' ');
+  rvHorasDia(iso).then(h=>{if($('#rv-fecha').value!==iso||!h.free.length)return;nb.hidden=false;nb.textContent=['Horas libres ese día: '+h.free.map(r=>rvH12(r[0])+' a '+rvH12(r[1])).join(' · ')+'.'].concat(notes).join(' ')}).catch(()=>{});
   rvCalRender();rvClock();rvCheckSlot();
   if(!reduce)$('#rv-clock').scrollIntoView({block:'nearest',behavior:'smooth'});
 }
